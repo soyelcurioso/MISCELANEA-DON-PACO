@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Miscelánea Don Paco — Pedidos para Recoger</title>
+  <title>Miscelánea Don Paco — Catálogo y Pedidos para Recoger</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#1f6f4a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -26,7 +26,7 @@
         </div>
         <div class="brand-text">
           <h1>MISCELÁNEA DON PACO</h1>
-          <p>ABARROTES · BEBIDAS · BÁSICOS</p>
+          <p>BOTANAS · PAN DULCE · BEBIDAS</p>
         </div>
       </div>
 
@@ -44,10 +44,10 @@
       <div class="hero-card">
         <span class="badge">🛒 Aparta tu pedido y pasa a recoger</span>
         <h2>BIENVENIDO A MISCELÁNEA DON PACO</h2>
-        <p class="subtitle">Revisa qué productos tenemos disponibles en stock, arma tu lista de compras y pasa directo a recoger en tienda sin hacer fila.</p>
+        <p class="subtitle">Consulta nuestro catálogo organizado de botanas Sabritas y Barcel, pan dulce Bimbo y bebidas/lácteos, arma tu lista y pasa a recoger en tienda.</p>
         <div class="home-actions">
-          <button class="btn-primary" onclick="switchSection('catalogo')">Ver Catálogo y Stock</button>
-          <button class="btn-outline" onclick="switchSection('ofertas')">Ofertas del Día</button>
+          <button class="btn-primary" onclick="switchSection('catalogo')">Ver Catálogo Completo</button>
+          <button class="btn-outline" onclick="switchSection('ofertas')">Combos y Ofertas</button>
         </div>
       </div>
 
@@ -71,8 +71,8 @@
     <section id="view-catalogo" class="view">
       <button class="back-btn" onclick="switchSection('home')">← Volver</button>
       <div class="section-header">
-        <h2>CATÁLOGO DE PRODUCTOS</h2>
-        <p class="section-sub">Consulta precios y disponibilidad en tiempo real antes de pasar a tienda</p>
+        <h2>CATÁLOGO ORGANIZADO</h2>
+        <p class="section-sub">Filtra por marca/línea, busca por nombre o gramaje y agrega directo al carrito</p>
       </div>
 
       <div class="search-filter-bar">
@@ -80,9 +80,10 @@
           type="text"
           id="catalogSearchInput"
           class="search-input"
-          placeholder="Buscar producto (ej. leche, refresco, huevo, jabón...)"
+          placeholder="Buscar producto (ej. Sabritas, Takis, Conchas, Coca Zero, Ciel, Santa Clara...)"
           oninput="renderCatalogAccordions()"
         />
+        <div class="filter-pills" id="lineFilterPills"></div>
         <label class="stock-toggle">
           <input type="checkbox" id="onlyInStockCheck" onchange="renderCatalogAccordions()" />
           <span>Mostrar solo disponibles en stock</span>
@@ -96,15 +97,15 @@
     <section id="view-ofertas" class="view">
       <button class="back-btn" onclick="switchSection('home')">← Volver</button>
       <div class="section-header">
-        <h2>OFERTAS Y COMBOS</h2>
-        <p class="section-sub">Promociones vigentes para recoger en tienda</p>
+        <h2>COMBOS Y OFERTAS</h2>
+        <p class="section-sub">Paquetes listos para recoger en mostrador</p>
       </div>
       <div id="offers-container"></div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>Miscelánea Don Paco · Precios y disponibilidad sujetos a existencia en tienda</p>
+    <p>Miscelánea Don Paco · Precios y existencia sujetos a disponibilidad en tienda</p>
     <p>Modalidad: Pasar a recoger en mostrador · Pago en efectivo o con tarjeta</p>
   </footer>
 
@@ -143,7 +144,7 @@
         </select>
 
         <label for="orderNotes">Nota adicional (opcional):</label>
-        <input type="text" id="orderNotes" placeholder="Ej. Si no hay marca X, dame marca Y / llevo billete de $200..." />
+        <input type="text" id="orderNotes" placeholder="Ej. Si no hay sabor X, dame sabor Y / llevo billete de $200..." />
       </div>
 
       <div class="cart-summary">

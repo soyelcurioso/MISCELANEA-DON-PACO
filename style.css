@@ -46,7 +46,7 @@ h1, h2, h3, .accordion-header {
 }
 
 .header-inner {
-  max-width: 820px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 14px 16px;
 }
@@ -80,7 +80,7 @@ h1, h2, h3, .accordion-header {
 .brand-text p {
   color: var(--accent-warm);
   font-size: 0.78rem;
-  letter-spacing: 2.5px;
+  letter-spacing: 2px;
   font-weight: 600;
 }
 
@@ -112,7 +112,7 @@ h1, h2, h3, .accordion-header {
 
 /* CONTENEDOR Y VISTAS */
 .container {
-  max-width: 820px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 20px 16px;
 }
@@ -177,7 +177,7 @@ h1, h2, h3, .accordion-header {
 .subtitle {
   color: var(--text-muted);
   font-size: 0.95rem;
-  max-width: 560px;
+  max-width: 580px;
   margin: 0 auto 22px;
 }
 
@@ -260,11 +260,11 @@ h1, h2, h3, .accordion-header {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 14px;
   margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .search-input {
@@ -275,6 +275,34 @@ h1, h2, h3, .accordion-header {
   border-radius: 8px;
   font-size: 0.9rem;
   width: 100%;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  background: transparent;
+  color: var(--text-main);
+  border: 1px solid var(--border-subtle);
+  padding: 6px 13px;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.pill:hover {
+  border-color: var(--accent-primary);
+}
+
+.pill.active {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
 }
 
 .stock-toggle {
@@ -325,13 +353,28 @@ h1, h2, h3, .accordion-header {
   display: block;
 }
 
+.subline-heading {
+  font-family: 'Oswald', sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.6px;
+  color: var(--accent-warm);
+  text-transform: uppercase;
+  margin: 12px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px dashed rgba(230, 161, 54, 0.25);
+}
+
+.subline-heading:first-child {
+  margin-top: 2px;
+}
+
 /* TARJETAS DE PRODUCTOS */
 .item-card {
   background: #131d19;
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  padding: 14px 16px;
-  margin-bottom: 10px;
+  padding: 12px 15px;
+  margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -351,18 +394,18 @@ h1, h2, h3, .accordion-header {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
 }
 
 .item-title {
   font-weight: 700;
-  font-size: 1.02rem;
+  font-size: 0.98rem;
 }
 
 .stock-badge {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: 99px;
   text-transform: uppercase;
   letter-spacing: 0.4px;
@@ -384,44 +427,20 @@ h1, h2, h3, .accordion-header {
 }
 
 .item-meta {
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
-}
-
-.variant-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.variant-row label {
-  font-size: 0.78rem;
-  color: var(--accent-warm);
-  font-weight: 600;
-}
-
-.styled-select {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  color: #fff;
-  padding: 7px 10px;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  max-width: 280px;
 }
 
 .item-actions {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: 6px;
 }
 
 .item-price {
   font-family: 'Oswald', sans-serif;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
   color: var(--accent-warm);
 }
