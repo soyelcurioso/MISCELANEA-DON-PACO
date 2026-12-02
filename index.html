@@ -13,28 +13,43 @@
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- HEADER -->
+  <!-- HEADER + BUSCADOR SUPERIOR -->
   <header class="site-header">
     <div class="header-inner">
-      <div class="brand" onclick="switchSection('home')">
-        <div class="logo-circle">
-          <span>🏪</span>
+      <div class="header-top-row">
+        <div class="brand" onclick="switchSection('home')">
+          <div class="logo-circle">
+            <span>🏪</span>
+          </div>
+          <div class="brand-text">
+            <h1>MISCELÁNEA DON PACO</h1>
+            <p>BOTANAS · PAN DULCE · BEBIDAS</p>
+          </div>
         </div>
-        <div class="brand-text">
-          <h1>MISCELÁNEA DON PACO</h1>
-          <p>BOTANAS · PAN DULCE · BEBIDAS</p>
-        </div>
+
+        <nav class="main-nav" id="mainNav">
+          <button class="nav-btn active" data-target="home" onclick="switchSection('home')">Inicio</button>
+          <button class="nav-btn" data-target="catalogo" onclick="switchSection('catalogo')">Catálogo</button>
+          <button class="nav-btn" data-target="ofertas" onclick="switchSection('ofertas')">Ofertas</button>
+        </nav>
       </div>
 
-      <nav class="main-nav" id="mainNav">
-        <button class="nav-btn active" data-target="home" onclick="switchSection('home')">Inicio</button>
-        <button class="nav-btn" data-target="catalogo" onclick="switchSection('catalogo')">Catálogo</button>
-        <button class="nav-btn" data-target="ofertas" onclick="switchSection('ofertas')">Ofertas</button>
-      </nav>
+      <!-- Barra de búsqueda rápida siempre accesible -->
+      <div class="top-search-bar">
+        <span class="search-icon">🔍</span>
+        <input
+          type="search"
+          id="globalSearchInput"
+          class="top-search-input"
+          placeholder="Buscar en Miscelánea Don Paco (Sabritas, Takis, Conchas, Coca, Leche...)"
+          oninput="handleGlobalSearch(this.value)"
+        />
+        <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" onclick="clearGlobalSearch()">✕</button>
+      </div>
     </div>
   </header>
 
@@ -44,11 +59,29 @@
       <div class="hero-card">
         <span class="badge">🛒 Aparta tu pedido y pasa a recoger</span>
         <h2>BIENVENIDO A MISCELÁNEA DON PACO</h2>
-        <p class="subtitle">Consulta nuestro catálogo organizado de botanas Sabritas y Barcel, pan dulce Bimbo y bebidas/lácteos, arma tu lista y pasa a recoger en tienda.</p>
+        <p class="subtitle">Explora por categoría, revisa artículos similares, arma tu lista con un toque y pasa a recoger en mostrador.</p>
         <div class="home-actions">
-          <button class="btn-primary" onclick="switchSection('catalogo')">Ver Catálogo Completo</button>
+          <button class="btn-primary" onclick="switchSection('catalogo')">Explorar Catálogo</button>
           <button class="btn-outline" onclick="switchSection('ofertas')">Combos y Ofertas</button>
         </div>
+      </div>
+
+      <!-- Carrusel de categorías con iconos -->
+      <div class="home-section">
+        <div class="section-row-head">
+          <h3>EXPLORA POR CATEGORÍA</h3>
+          <button type="button" class="link-btn" onclick="switchSection('catalogo')">Ver todo →</button>
+        </div>
+        <div class="category-carousel" id="homeCategoryCarousel"></div>
+      </div>
+
+      <!-- Productos Destacados / Populares -->
+      <div class="home-section">
+        <div class="section-row-head">
+          <h3>LO MÁS PEDIDO</h3>
+          <button type="button" class="link-btn" onclick="switchSection('catalogo')">Más productos →</button>
+        </div>
+        <div class="horizontal-product-strip" id="homeFeaturedStrip"></div>
       </div>
 
       <div class="info-grid">
@@ -69,28 +102,26 @@
 
     <!-- VISTA CATÁLOGO -->
     <section id="view-catalogo" class="view">
-      <button class="back-btn" onclick="switchSection('home')">← Volver</button>
-      <div class="section-header">
-        <h2>CATÁLOGO ORGANIZADO</h2>
-        <p class="section-sub">Filtra por marca/línea, busca por nombre o gramaje y agrega directo al carrito</p>
-      </div>
-
-      <div class="search-filter-bar">
-        <input
-          type="text"
-          id="catalogSearchInput"
-          class="search-input"
-          placeholder="Buscar producto (ej. Sabritas, Takis, Conchas, Coca Zero, Ciel, Santa Clara...)"
-          oninput="renderCatalogAccordions()"
-        />
-        <div class="filter-pills" id="lineFilterPills"></div>
+      <div class="catalog-top-controls">
+        <button class="back-btn" onclick="switchSection('home')">← Inicio</button>
         <label class="stock-toggle">
-          <input type="checkbox" id="onlyInStockCheck" onchange="renderCatalogAccordions()" />
-          <span>Mostrar solo disponibles en stock</span>
+          <input type="checkbox" id="onlyInStockCheck" onchange="renderCatalogView()" />
+          <span>Solo en stock</span>
         </label>
       </div>
 
-      <div class="accordion-list" id="catalog-accordions"></div>
+      <!-- Carrusel horizontal de categorías con iconos -->
+      <div class="category-carousel compact" id="catalogCategoryCarousel"></div>
+
+      <!-- Píldoras de subcategorías / líneas dinámicas -->
+      <div class="subline-pills-wrap" id="sublinePillsWrap"></div>
+
+      <div class="section-header catalog-header-compact">
+        <h2 id="catalogCurrentHeading">CATÁLOGO COMPLETO</h2>
+        <p class="section-sub" id="catalogCountSub">Toca cualquier producto para ver detalles y artículos similares, o usa + para agregar rápido.</p>
+      </div>
+
+      <div class="catalog-list" id="catalog-accordions"></div>
     </section>
 
     <!-- VISTA OFERTAS -->
@@ -100,7 +131,7 @@
         <h2>COMBOS Y OFERTAS</h2>
         <p class="section-sub">Paquetes listos para recoger en mostrador</p>
       </div>
-      <div id="offers-container"></div>
+      <div id="offers-container" class="product-grid-list"></div>
     </section>
   </main>
 
@@ -109,14 +140,30 @@
     <p>Modalidad: Pasar a recoger en mostrador · Pago en efectivo o con tarjeta</p>
   </footer>
 
-  <!-- BOTÓN FLOTANTE DEL CARRITO -->
-  <button class="cart-fab" id="cartFab" onclick="toggleCart(true)">
-    <span class="cart-icon">🛒</span>
-    <span class="cart-fab-text">Mi Lista</span>
-    <span class="cart-badge" id="cartCount">0</span>
-  </button>
+  <!-- BARRA FLOTANTE INFERIOR DE CARRITO -->
+  <div class="bottom-cart-bar hidden" id="bottomCartBar" onclick="toggleCart(true)">
+    <div class="bottom-cart-left">
+      <span class="bottom-cart-icon">🛒</span>
+      <div class="bottom-cart-text">
+        <strong id="bottomCartTitle">Ver el carrito · 0 artículos</strong>
+        <span id="bottomCartSub">Toca para revisar y enviar tu pedido</span>
+      </div>
+    </div>
+    <div class="bottom-cart-right">
+      <span class="bottom-cart-total" id="bottomCartTotal">$0.00</span>
+      <span class="bottom-cart-arrow">›</span>
+    </div>
+  </div>
 
-  <!-- DRAWER CARRITO DE COMPRAS -->
+  <!-- MODAL DETALLE DE PRODUCTO + ARTÍCULOS SIMILARES -->
+  <div class="modal-overlay" id="productDetailOverlay" onclick="closeProductDetail()"></div>
+  <div class="product-detail-modal" id="productDetailModal" aria-hidden="true">
+    <div class="modal-drag-handle"></div>
+    <button type="button" class="modal-close-btn" onclick="closeProductDetail()">✕</button>
+    <div id="productDetailBody"></div>
+  </div>
+
+  <!-- DRAWER CARRITO DE COMPRAS + SUGERENCIAS "SEGÚN TU CARRITO" -->
   <div class="cart-overlay" id="cartOverlay" onclick="toggleCart(false)"></div>
   <aside class="cart-drawer" id="cartDrawer">
     <div class="cart-header">
@@ -124,39 +171,50 @@
       <button class="close-cart" onclick="toggleCart(false)">✕</button>
     </div>
 
-    <div class="cart-items" id="cartItemsContainer">
-      <p class="empty-cart">Tu lista está vacía. Agrega productos disponibles del catálogo.</p>
+    <div class="cart-scroll-body">
+      <div class="cart-items" id="cartItemsContainer">
+        <p class="empty-cart">Tu lista está vacía. Agrega productos disponibles del catálogo.</p>
+      </div>
+
+      <!-- Sección "Según tu carrito" -->
+      <div class="cart-suggestions-box" id="cartSuggestionsBox">
+        <div class="suggestions-header">
+          <h4>✨ Según tu carrito</h4>
+          <span>Agrega con un toque</span>
+        </div>
+        <div class="suggestions-strip" id="cartSuggestionsStrip"></div>
+      </div>
+
+      <div class="cart-footer-form">
+        <div class="pickup-notice">
+          🏪 <strong>Entrega:</strong> Pasar a recoger en tienda <em>(sin envíos por el momento)</em>
+        </div>
+
+        <div class="order-options">
+          <label for="customerName">Tu nombre:</label>
+          <input type="text" id="customerName" placeholder="Escribe tu nombre para apartar" />
+
+          <label for="paymentMethod">Método de pago en tienda:</label>
+          <select id="paymentMethod">
+            <option value="Efectivo">Efectivo</option>
+            <option value="Tarjeta (débito / crédito)">Tarjeta (débito / crédito)</option>
+          </select>
+
+          <label for="orderNotes">Nota adicional (opcional):</label>
+          <input type="text" id="orderNotes" placeholder="Ej. Si no hay sabor X, dame sabor Y / llevo billete de $200..." />
+        </div>
+      </div>
     </div>
 
-    <div class="cart-footer">
-      <div class="pickup-notice">
-        🏪 <strong>Entrega:</strong> Pasar a recoger en tienda <em>(sin envíos por el momento)</em>
+    <div class="cart-sticky-checkout">
+      <div class="summary-row">
+        <span>Total estimado:</span>
+        <strong id="cartTotal">$0.00</strong>
       </div>
-
-      <div class="order-options">
-        <label for="customerName">Tu nombre:</label>
-        <input type="text" id="customerName" placeholder="Escribe tu nombre para apartar" />
-
-        <label for="paymentMethod">Método de pago en tienda:</label>
-        <select id="paymentMethod">
-          <option value="Efectivo">Efectivo</option>
-          <option value="Tarjeta (débito / crédito)">Tarjeta (débito / crédito)</option>
-        </select>
-
-        <label for="orderNotes">Nota adicional (opcional):</label>
-        <input type="text" id="orderNotes" placeholder="Ej. Si no hay sabor X, dame sabor Y / llevo billete de $200..." />
-      </div>
-
-      <div class="cart-summary">
-        <div class="summary-row">
-          <span>Total estimado:</span>
-          <strong id="cartTotal">$0.00</strong>
-        </div>
-        <button class="btn-whatsapp" onclick="sendOrderWhatsApp()">
-          Enviar pedido por WhatsApp
-        </button>
-        <button class="btn-clear" onclick="clearCart()">Vaciar lista</button>
-      </div>
+      <button class="btn-whatsapp" onclick="sendOrderWhatsApp()">
+        Enviar pedido por WhatsApp
+      </button>
+      <button class="btn-clear" onclick="clearCart()">Vaciar lista</button>
     </div>
   </aside>
 

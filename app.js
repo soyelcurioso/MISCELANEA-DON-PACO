@@ -1,8 +1,8 @@
 // ==========================================
-// CATÁLOGO ORGANIZADO — MISCELÁNEA DON PACO
+// CATÁLOGO ORGANIZADO — MISCELÁNEA DON PACO (v4)
 // Precios al público tomados de los catálogos proporcionados
 // ==========================================
-const STORE_WHATSAPP = "5214425833586"; // Cambia aquí por el número de WhatsApp de la tienda
+const STORE_WHATSAPP = "5214425833586";
 
 const STORE_CATEGORIES = [
   {
@@ -535,14 +535,53 @@ const STORE_OFFERS = [
   }
 ];
 
-let selectedLineFilter = "Todas";
+const CATEGORY_META = {
+  "Todas": { short: "Todo", icon: "🏪" },
+  "sabritas": { short: "Sabritas", icon: "🥔" },
+  "barcel": { short: "Barcel", icon: "🌶️" },
+  "pan-dulce": { short: "Pan Dulce", icon: "🥐" },
+  "bebidas-lacteos": { short: "Bebidas", icon: "🥤" },
+  "panes-bimbo": { short: "Panes", icon: "🍞" },
+  "tortillas-tostadas-totopos": { short: "Tortillas", icon: "🌮" },
+  "oroweat-wonder": { short: "Oroweat/Wonder", icon: "🥪" },
+  "barras-galletas-pasteles": { short: "Galletas/Pastel", icon: "🍪" }
+};
+
+let selectedCategoryId = "Todas";
+let selectedSublineFilter = "Todas";
+let globalSearchQuery = "";
+let activeDetailItemId = null;
+
+// Mapa plano de todos los productos (categorías + ofertas)
+const ALL_ITEMS_MAP = new Map();
+STORE_CATEGORIES.forEach(cat => {
+  cat.items.forEach(item => {
+    ALL_ITEMS_MAP.set(item.id, { ...item, categoryId: cat.id, categoryTitle: cat.title });
+  });
+});
+STORE_OFFERS.forEach(offer => {
+  ALL_ITEMS_MAP.set(offer.id, { ...offer, categoryId: "ofertas", categoryTitle: "Combos y Ofertas" });
+});
+
+function getCategoryEmoji(categoryId, subline = "") {
+  const sub = subline.toLowerCase();
+  if (sub.includes("pastel") || sub.includes("gansito")) return "🧁";
+  if (sub.includes("galleta") || sub.includes("suandy") || sub.includes("gabi")) return "🍪";
+  if (sub.includes("barra")) return "🌾";
+  if (sub.includes("lácteo") || sub.includes("leche")) return "🥛";
+  if (sub.includes("agua")) return "💧";
+  if (sub.includes("tostada") || sub.includes("totopo")) return "🔺";
+  if (sub.includes("tortilla")) return "🫓";
+  if (sub.includes("cacahuate")) return "🥜";
+  return (CATEGORY_META[categoryId] && CATEGORY_META[categoryId].icon) || "🛒";
+}
 
 function getStockMeta(item) {
   if (item.stockStatus === "out-stock" || item.stockQty <= 0) {
     return { label: "Agotado", css: "out-stock", available: false };
   }
   if (item.stockStatus === "low-stock" || item.stockQty <= 5) {
-    return { label: `Pocas piezas (${item.stockQty})`, css: "low-stock", available: true };
+    return { label: `Pocas (${item.stockQty})`, css: "low-stock", available: true };
   }
   return { label: "En stock", css: "in-stock", available: true };
 }
@@ -555,91 +594,262 @@ function switchSection(sectionId) {
     btn.classList.toggle("active", btn.dataset.target === sectionId);
   });
 
+  if (sectionId === "catalogo") {
+    renderCatalogView();
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function renderLineFilterPills() {
-  const pillsContainer = document.getElementById("lineFilterPills");
-  if (!pillsContainer) return;
+// ==========================================
+// BUSCADOR SUPERIOR GLOBAL
+// ==========================================
+function handleGlobalSearch(value) {
+  globalSearchQuery = value.trim().toLowerCase();
+  const clearBtn = document.getElementById("clearSearchBtn");
+  if (clearBtn) {
+    clearBtn.classList.toggle("hidden", !globalSearchQuery);
+  }
 
-  const lines = ["Todas", ...STORE_CATEGORIES.map(c => c.title)];
-  const shortLabels = {
-    "Todas": "Todas las categorías",
-    "Botanas Sabritas (Popular, Comparte, Familiar y Más)": "Sabritas",
-    "Botanas Barcel (Papa, Maíz, Cacahuates, Mixes y Más)": "Barcel",
-    "Pan Dulce (Bimbo · Vigencia Noviembre 2026)": "Pan Dulce",
-    "Panes (Bimbo · Vigencia Noviembre 2026)": "Panes",
-    "Tortillas, Tostadas y Totopos": "Tortillas y Tostadas",
-    "Oroweat y Wonder": "Oroweat y Wonder",
-    "Barras, Galletas, Suandy, Gabi y Pasteles": "Galletas y Pasteles",
-    "Bebidas, Aguas, Refrescos y Lácteos": "Bebidas y Lácteos"
-  };
-
-  pillsContainer.innerHTML = "";
-  lines.forEach(line => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `pill ${selectedLineFilter === line ? "active" : ""}`;
-    btn.textContent = shortLabels[line] || line;
-    btn.onclick = () => {
-      selectedLineFilter = line;
-      renderLineFilterPills();
-      renderCatalogAccordions();
-    };
-    pillsContainer.appendChild(btn);
-  });
+  // Si el usuario escribe en el buscador desde Inicio u Ofertas, saltar automáticamente a Catálogo
+  const currentCatalog = document.getElementById("view-catalogo");
+  if (globalSearchQuery && !currentCatalog.classList.contains("active")) {
+    switchSection("catalogo");
+  } else {
+    renderCatalogView();
+  }
 }
 
-function renderProductCard(item) {
+function clearGlobalSearch() {
+  const input = document.getElementById("globalSearchInput");
+  if (input) input.value = "";
+  globalSearchQuery = "";
+  const clearBtn = document.getElementById("clearSearchBtn");
+  if (clearBtn) clearBtn.classList.add("hidden");
+  renderCatalogView();
+}
+
+// ==========================================
+// CARRUSEL DE CATEGORÍAS Y SUBCATEGORÍAS
+// ==========================================
+function selectCategoryAndOpenCatalog(catId) {
+  selectedCategoryId = catId;
+  selectedSublineFilter = "Todas";
+  switchSection("catalogo");
+}
+
+function renderCategoryCarousel(containerId, isCatalog) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  const totalProducts = STORE_CATEGORIES.reduce((acc, c) => acc + c.items.length, 0);
+  const tiles = [
+    { id: "Todas", label: "Todo", icon: "🏪", count: `${totalProducts} prod.` },
+    ...STORE_CATEGORIES.map(c => ({
+      id: c.id,
+      label: (CATEGORY_META[c.id] && CATEGORY_META[c.id].short) || c.title,
+      icon: (CATEGORY_META[c.id] && CATEGORY_META[c.id].icon) || "📦",
+      count: `${c.items.length} prod.`
+    }))
+  ];
+
+  container.innerHTML = tiles
+    .map(t => {
+      const isActive = isCatalog && selectedCategoryId === t.id;
+      return `
+        <button type="button" class="cat-tile ${isActive ? "active" : ""}" onclick="selectCategoryAndOpenCatalog('${t.id}')">
+          <div class="cat-tile-icon">${t.icon}</div>
+          <div class="cat-tile-label">${t.label}</div>
+          <div class="cat-tile-count">${t.count}</div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+function renderSublinePills() {
+  const wrap = document.getElementById("sublinePillsWrap");
+  if (!wrap) return;
+
+  if (selectedCategoryId === "Todas") {
+    wrap.innerHTML = "";
+    return;
+  }
+
+  const cat = STORE_CATEGORIES.find(c => c.id === selectedCategoryId);
+  if (!cat) {
+    wrap.innerHTML = "";
+    return;
+  }
+
+  const sublines = ["Todas", ...new Set(cat.items.map(i => i.subline).filter(Boolean))];
+  if (sublines.length <= 2) {
+    wrap.innerHTML = "";
+    return;
+  }
+
+  wrap.innerHTML = sublines
+    .map(sub => `
+      <button
+        type="button"
+        class="pill ${selectedSublineFilter === sub ? "active" : ""}"
+        onclick="selectSubline('${sub.replace(/'/g, "\\'")}')"
+      >
+        ${sub === "Todas" ? "Todas las subcategorías" : sub}
+      </button>
+    `)
+    .join("");
+}
+
+function selectSubline(sub) {
+  selectedSublineFilter = sub;
+  renderCatalogView();
+}
+
+// ==========================================
+// CONTROLES DE CANTIDAD INLINE (+ / - 1 +)
+// ==========================================
+function getCartItemQty(itemId) {
+  const found = cart.find(c => c.key === itemId);
+  return found ? found.qty : 0;
+}
+
+function renderInlineQtyControl(item) {
   const stock = getStockMeta(item);
-  const safeName = item.name.replace(/'/g, "\'");
-  const safeSubline = (item.subline || "").replace(/'/g, "\'");
+  const qty = getCartItemQty(item.id);
+  const safeName = item.name.replace(/'/g, "\\'");
+  const safeSub = (item.subline || "").replace(/'/g, "\\'");
+
+  if (!stock.available) {
+    return `<button type="button" class="btn-quick-plus" disabled title="Agotado">×</button>`;
+  }
+
+  if (qty > 0) {
+    return `
+      <div class="quick-qty-control" onclick="event.stopPropagation()">
+        <button type="button" class="quick-qty-btn" onclick="changeItemQtyById('${item.id}', -1)">−</button>
+        <span class="quick-qty-val">${qty}</span>
+        <button type="button" class="quick-qty-btn" onclick="addToCart('${item.id}', '${safeName}', ${item.price}, '${safeSub}', ${item.stockQty})">+</button>
+      </div>
+    `;
+  }
 
   return `
-    <div class="item-card ${!stock.available ? "out-of-stock" : ""}">
+    <button
+      type="button"
+      class="btn-quick-plus"
+      title="Agregar al carrito"
+      onclick="event.stopPropagation(); addToCart('${item.id}', '${safeName}', ${item.price}, '${safeSub}', ${item.stockQty})"
+    >+</button>
+  `;
+}
+
+// ==========================================
+// TARJETAS DE PRODUCTO Y RENDER DE CATÁLOGO
+// ==========================================
+function renderProductCard(item) {
+  const stock = getStockMeta(item);
+  return `
+    <div class="item-card ${!stock.available ? "out-of-stock" : ""}" onclick="openProductDetail('${item.id}')">
       <div class="item-info">
         <div class="item-title-row">
           <span class="item-title">${item.name}</span>
           <span class="stock-badge ${stock.css}">${stock.label}</span>
         </div>
         ${item.desc ? `<div class="item-meta">${item.desc}</div>` : ""}
+        <div class="item-tap-hint">Ver detalles y similares ›</div>
       </div>
       <div class="item-actions">
         <span class="item-price">$${item.price.toFixed(2)}</span>
-        <button
-          type="button"
-          class="btn-add"
-          ${!stock.available ? "disabled" : ""}
-          onclick="addToCart('${item.id}', '${safeName}', ${item.price}, '${safeSubline}', ${item.stockQty})"
-        >
-          ${stock.available ? "+ Agregar" : "Sin stock"}
-        </button>
+        ${renderInlineQtyControl(item)}
       </div>
     </div>
   `;
 }
 
-function renderCatalogAccordions() {
+function renderMiniProductCard(item, closeCartBeforeOpen = false) {
+  const emoji = getCategoryEmoji(item.categoryId, item.subline);
+  const openAction = closeCartBeforeOpen
+    ? `toggleCart(false); openProductDetail('${item.id}')`
+    : `openProductDetail('${item.id}')`;
+
+  return `
+    <div class="mini-product-card" onclick="${openAction}">
+      <div>
+        <div class="mini-card-top">
+          <span class="mini-card-emoji">${emoji}</span>
+          <span class="mini-card-price">$${item.price.toFixed(2)}</span>
+        </div>
+        <div class="mini-card-title">${item.name}</div>
+        <div class="mini-card-meta">${item.desc || item.subline || ""}</div>
+      </div>
+      <div class="mini-card-action">
+        ${renderInlineQtyControl(item)}
+      </div>
+    </div>
+  `;
+}
+
+function renderHomeFeatured() {
+  const strip = document.getElementById("homeFeaturedStrip");
+  if (!strip) return;
+
+  const featuredIds = [
+    "dor-flamin-hot-58",
+    "bar-takis-fuego-70",
+    "pan-concha-vainilla-1p-60g",
+    "beb-cola-per-600",
+    "pas-gansito",
+    "beb-leche-nito",
+    "gal-triki-trakes",
+    "beb-agua-ciel-1l"
+  ];
+  const items = featuredIds.map(id => ALL_ITEMS_MAP.get(id)).filter(Boolean);
+  strip.innerHTML = items.map(item => renderMiniProductCard(item)).join("");
+}
+
+function renderCatalogView() {
+  renderCategoryCarousel("catalogCategoryCarousel", true);
+  renderSublinePills();
+
   const container = document.getElementById("catalog-accordions");
-  const query = (document.getElementById("catalogSearchInput")?.value || "").trim().toLowerCase();
+  const headingEl = document.getElementById("catalogCurrentHeading");
+  const countSubEl = document.getElementById("catalogCountSub");
   const onlyInStock = Boolean(document.getElementById("onlyInStockCheck")?.checked);
 
+  if (!container) return;
   container.innerHTML = "";
 
-  const categoriesToShow = selectedLineFilter === "Todas"
+  const categoriesToShow = selectedCategoryId === "Todas"
     ? STORE_CATEGORIES
-    : STORE_CATEGORIES.filter(c => c.title === selectedLineFilter);
+    : STORE_CATEGORIES.filter(c => c.id === selectedCategoryId);
+
+  if (headingEl) {
+    if (globalSearchQuery) {
+      headingEl.textContent = `RESULTADOS PARA "${globalSearchQuery.toUpperCase()}"`;
+    } else if (selectedCategoryId === "Todas") {
+      headingEl.textContent = "CATÁLOGO COMPLETO";
+    } else {
+      const catObj = STORE_CATEGORIES.find(c => c.id === selectedCategoryId);
+      headingEl.textContent = catObj ? catObj.title.toUpperCase() : "CATÁLOGO";
+    }
+  }
+
+  let totalMatched = 0;
 
   categoriesToShow.forEach((cat, idx) => {
     const filteredItems = cat.items.filter(item => {
       const stock = getStockMeta(item);
       if (onlyInStock && !stock.available) return false;
-      if (!query) return true;
+      if (selectedCategoryId !== "Todas" && selectedSublineFilter !== "Todas" && item.subline !== selectedSublineFilter) {
+        return false;
+      }
+      if (!globalSearchQuery) return true;
       const haystack = `${item.name} ${item.desc || ""} ${item.subline || ""} ${cat.title}`.toLowerCase();
-      return haystack.includes(query);
+      return haystack.includes(globalSearchQuery);
     });
 
     if (filteredItems.length === 0) return;
+    totalMatched += filteredItems.length;
 
     const groupedBySubline = [];
     const sublineMap = new Map();
@@ -653,7 +863,7 @@ function renderCatalogAccordions() {
       sublineMap.get(key).items.push(item);
     });
 
-    const shouldOpen = idx === 0 || Boolean(query) || selectedLineFilter !== "Todas";
+    const shouldOpen = idx === 0 || Boolean(globalSearchQuery) || selectedCategoryId !== "Todas";
     const bodyHTML = groupedBySubline
       .map(group => `
         <div class="subline-heading">${group.subline}</div>
@@ -675,31 +885,118 @@ function renderCatalogAccordions() {
     container.appendChild(acc);
   });
 
+  if (countSubEl) {
+    countSubEl.textContent = `${totalMatched} producto(s) disponibles · Toca un producto para ver detalles y similares`;
+  }
+
   if (!container.innerHTML) {
-    container.innerHTML = `<p class="empty-cart">No se encontraron productos con ese filtro.</p>`;
+    container.innerHTML = `<p class="empty-cart">No se encontraron productos con ese filtro o búsqueda.</p>`;
   }
 }
 
 function renderOffers() {
   const container = document.getElementById("offers-container");
+  if (!container) return;
   container.innerHTML = STORE_OFFERS.map(offer => renderProductCard(offer)).join("");
 }
 
 function toggleAccordion(id) {
   const el = document.getElementById(id);
+  if (!el) return;
   const isOpen = el.classList.toggle("open");
   const arrow = el.querySelector(".arrow");
   if (arrow) arrow.textContent = isOpen ? "▲" : "▼";
 }
 
 // ==========================================
-// CARRITO DE COMPRAS (SOLO RECOGER EN TIENDA)
+// MODAL DETALLE DE PRODUCTO + ARTÍCULOS SIMILARES
+// ==========================================
+function getSimilarProducts(item, limit = 8) {
+  const all = Array.from(ALL_ITEMS_MAP.values()).filter(p => p.id !== item.id && getStockMeta(p).available);
+  // Prioridad 1: misma subcategoría
+  const sameSubline = all.filter(p => p.subline && p.subline === item.subline);
+  // Prioridad 2: misma categoría
+  const sameCategory = all.filter(p => p.categoryId === item.categoryId && p.subline !== item.subline);
+  return [...sameSubline, ...sameCategory].slice(0, limit);
+}
+
+function openProductDetail(itemId) {
+  const item = ALL_ITEMS_MAP.get(itemId);
+  if (!item) return;
+
+  activeDetailItemId = itemId;
+  const stock = getStockMeta(item);
+  const emoji = getCategoryEmoji(item.categoryId, item.subline);
+  const similares = getSimilarProducts(item, 8);
+
+  const body = document.getElementById("productDetailBody");
+  body.innerHTML = `
+    <div class="detail-hero">
+      <div class="detail-emoji-box">${emoji}</div>
+      <div>
+        <div class="item-title-row">
+          <span class="stock-badge ${stock.css}">${stock.label}</span>
+          <span class="detail-subline">${item.subline || item.categoryTitle}</span>
+        </div>
+        <h3 class="detail-title">${item.name}</h3>
+        <p class="detail-subline">${item.desc || "Disponible para recoger en Miscelánea Don Paco"}</p>
+      </div>
+    </div>
+
+    <div class="detail-price-bar">
+      <div>
+        <div class="detail-subline">Precio en tienda</div>
+        <div class="detail-price-big">$${item.price.toFixed(2)}</div>
+      </div>
+      <div>
+        ${renderInlineQtyControl(item)}
+      </div>
+    </div>
+
+    ${
+      similares.length > 0
+        ? `
+        <div class="similar-section">
+          <h4>Artículos similares</h4>
+          <div class="horizontal-product-strip">
+            ${similares.map(sim => renderMiniProductCard(sim)).join("")}
+          </div>
+        </div>
+      `
+        : ""
+    }
+  `;
+
+  document.getElementById("productDetailOverlay").classList.add("open");
+  document.getElementById("productDetailModal").classList.add("open");
+}
+
+function closeProductDetail() {
+  activeDetailItemId = null;
+  document.getElementById("productDetailOverlay").classList.remove("open");
+  document.getElementById("productDetailModal").classList.remove("open");
+}
+
+// ==========================================
+// CARRITO DE COMPRAS + SUGERENCIAS "SEGÚN TU CARRITO"
 // ==========================================
 let cart = JSON.parse(localStorage.getItem("don_paco_cart") || "[]");
 
+function refreshAllViews() {
+  renderCart();
+  renderHomeFeatured();
+  renderOffers();
+  if (document.getElementById("view-catalogo")?.classList.contains("active")) {
+    renderCatalogView();
+  }
+  if (activeDetailItemId) {
+    openProductDetail(activeDetailItemId);
+  }
+}
+
 function saveCart() {
   localStorage.setItem("don_paco_cart", JSON.stringify(cart));
-  renderCart();
+  refreshAllViews();
 }
 
 function addToCart(key, name, price, detail = "", maxStock = 99) {
@@ -719,10 +1016,12 @@ function addToCart(key, name, price, detail = "", maxStock = 99) {
     cart.push({ key, name, price, detail, qty: 1, maxStock });
   }
   saveCart();
+}
 
-  const fab = document.getElementById("cartFab");
-  fab.style.transform = "scale(1.08)";
-  setTimeout(() => (fab.style.transform = "scale(1)"), 180);
+function changeItemQtyById(key, delta) {
+  const idx = cart.findIndex(item => item.key === key);
+  if (idx === -1) return;
+  updateQty(idx, delta);
 }
 
 function updateQty(index, delta) {
@@ -747,21 +1046,106 @@ function clearCart() {
 function toggleCart(open) {
   document.getElementById("cartDrawer").classList.toggle("open", open);
   document.getElementById("cartOverlay").classList.toggle("open", open);
+  if (open) {
+    renderCartSuggestions();
+  }
+}
+
+function getCartSuggestions(limit = 6) {
+  const inCartIds = new Set(cart.map(c => c.key));
+  const pool = Array.from(ALL_ITEMS_MAP.values()).filter(p => !inCartIds.has(p.id) && getStockMeta(p).available);
+
+  if (cart.length === 0) {
+    const defaultIds = ["beb-cola-per-600", "dor-flamin-hot-58", "pan-concha-vainilla-1p-60g", "pas-gansito", "beb-agua-ciel-1l", "gal-triki-trakes"];
+    return defaultIds.map(id => ALL_ITEMS_MAP.get(id)).filter(Boolean);
+  }
+
+  // Detectar categorías presentes en el carrito para sugerir complementos
+  const cartCategories = new Set();
+  cart.forEach(c => {
+    const meta = ALL_ITEMS_MAP.get(c.key);
+    if (meta) cartCategories.add(meta.categoryId);
+  });
+
+  const complementaryCategoryOrder = [];
+  if (!cartCategories.has("bebidas-lacteos")) complementaryCategoryOrder.push("bebidas-lacteos");
+  if (!cartCategories.has("sabritas") && !cartCategories.has("barcel")) complementaryCategoryOrder.push("sabritas", "barcel");
+  if (!cartCategories.has("pan-dulce") && !cartCategories.has("barras-galletas-pasteles")) complementaryCategoryOrder.push("pan-dulce", "barras-galletas-pasteles");
+
+  const suggestions = [];
+  complementaryCategoryOrder.forEach(catId => {
+    const matches = pool.filter(p => p.categoryId === catId).slice(0, 2);
+    suggestions.push(...matches);
+  });
+
+  if (suggestions.length < limit) {
+    for (const p of pool) {
+      if (!suggestions.some(s => s.id === p.id)) {
+        suggestions.push(p);
+      }
+      if (suggestions.length >= limit) break;
+    }
+  }
+
+  return suggestions.slice(0, limit);
+}
+
+function renderCartSuggestions() {
+  const strip = document.getElementById("cartSuggestionsStrip");
+  if (!strip) return;
+
+  const suggestions = getCartSuggestions(6);
+  strip.innerHTML = suggestions
+    .map(item => {
+      const safeName = item.name.replace(/'/g, "\\'");
+      const safeSub = (item.subline || "").replace(/'/g, "\\'");
+      const emoji = getCategoryEmoji(item.categoryId, item.subline);
+      return `
+        <div class="suggestion-card">
+          <div>
+            <div style="font-size:1.25rem;margin-bottom:3px;">${emoji}</div>
+            <div class="suggestion-card-title">${item.name}</div>
+          </div>
+          <div class="suggestion-card-bottom">
+            <span class="suggestion-card-price">$${item.price.toFixed(2)}</span>
+            <button
+              type="button"
+              class="btn-quick-plus"
+              style="width:28px;height:28px;font-size:1rem;"
+              onclick="addToCart('${item.id}', '${safeName}', ${item.price}, '${safeSub}', ${item.stockQty})"
+            >+</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
 }
 
 function renderCart() {
   const container = document.getElementById("cartItemsContainer");
-  const countEl = document.getElementById("cartCount");
   const totalEl = document.getElementById("cartTotal");
+  const bottomBar = document.getElementById("bottomCartBar");
+  const bottomTitle = document.getElementById("bottomCartTitle");
+  const bottomTotal = document.getElementById("bottomCartTotal");
 
   const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
   const totalPrice = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
 
-  countEl.textContent = totalItems;
-  totalEl.textContent = `$${totalPrice.toFixed(2)}`;
+  if (totalEl) totalEl.textContent = `$${totalPrice.toFixed(2)}`;
+
+  if (bottomBar) {
+    bottomBar.classList.toggle("hidden", totalItems === 0);
+    if (bottomTitle) {
+      bottomTitle.textContent = `Ver el carrito · ${totalItems} ${totalItems === 1 ? "artículo" : "artículos"}`;
+    }
+    if (bottomTotal) {
+      bottomTotal.textContent = `$${totalPrice.toFixed(2)}`;
+    }
+  }
 
   if (cart.length === 0) {
     container.innerHTML = `<p class="empty-cart">Tu lista está vacía. Agrega productos disponibles del catálogo.</p>`;
+    renderCartSuggestions();
     return;
   }
 
@@ -774,7 +1158,7 @@ function renderCart() {
           <div class="cart-item-sub">${item.detail} · $${item.price.toFixed(2)} c/u</div>
         </div>
         <div class="qty-controls">
-          <button class="qty-btn" onclick="updateQty(${idx}, -1)">-</button>
+          <button class="qty-btn" onclick="updateQty(${idx}, -1)">−</button>
           <span>${item.qty}</span>
           <button class="qty-btn" onclick="updateQty(${idx}, 1)">+</button>
         </div>
@@ -782,6 +1166,8 @@ function renderCart() {
     `
     )
     .join("");
+
+  renderCartSuggestions();
 }
 
 function sendOrderWhatsApp() {
@@ -795,30 +1181,21 @@ function sendOrderWhatsApp() {
   const notes = document.getElementById("orderNotes").value.trim();
 
   let total = 0;
-  let message = `🏪 *NUEVO PEDIDO — MISCELÁNEA DON PACO*
-`;
-  message += `👤 *Cliente:* ${name}
-`;
-  message += `🛍️ *Entrega:* Pasar a recoger en tienda
-`;
-  message += `💳 *Pago en mostrador:* ${payment}
-`;
-  message += `
-*Productos apartados:*
-`;
+  let message = `🏪 *NUEVO PEDIDO — MISCELÁNEA DON PACO*\n`;
+  message += `👤 *Cliente:* ${name}\n`;
+  message += `🛍️ *Entrega:* Pasar a recoger en tienda\n`;
+  message += `💳 *Pago en mostrador:* ${payment}\n`;
+  message += `\n*Productos apartados:*\n`;
 
   cart.forEach(item => {
     const subtotal = item.price * item.qty;
     total += subtotal;
-    message += `• ${item.qty}x ${item.name} ($${subtotal.toFixed(2)})
-`;
+    message += `• ${item.qty}x ${item.name} ($${subtotal.toFixed(2)})\n`;
   });
 
-  message += `
-💰 *Total estimado:* $${total.toFixed(2)}`;
+  message += `\n💰 *Total estimado:* $${total.toFixed(2)}`;
   if (notes) {
-    message += `
-📝 *Notas:* ${notes}`;
+    message += `\n📝 *Notas:* ${notes}`;
   }
 
   const url = `https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(message)}`;
@@ -829,8 +1206,9 @@ function sendOrderWhatsApp() {
 // INICIALIZACIÓN Y REGISTRO PWA
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
-  renderLineFilterPills();
-  renderCatalogAccordions();
+  renderCategoryCarousel("homeCategoryCarousel", false);
+  renderHomeFeatured();
+  renderCatalogView();
   renderOffers();
   renderCart();
 });
@@ -839,7 +1217,7 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker
       .register("./sw.js")
-      .then(() => console.log("PWA Miscelánea Don Paco v2 lista"))
+      .then(() => console.log("PWA Miscelánea Don Paco v4 lista"))
       .catch((err) => console.error("Error al registrar Service Worker:", err));
   });
 }
