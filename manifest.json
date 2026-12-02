@@ -1,0 +1,24 @@
+{
+  "name": "Miscelánea Don Paco",
+  "short_name": "Don Paco",
+  "description": "Catálogo, disponibilidad en stock y apartados para recoger en Miscelánea Don Paco",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1613",
+  "theme_color": "#1f8a5b",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

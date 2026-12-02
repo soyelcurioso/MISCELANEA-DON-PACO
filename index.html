@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Miscelánea Don Paco — Pedidos para Recoger</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1f6f4a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Don Paco" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- HEADER -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand" onclick="switchSection('home')">
+        <div class="logo-circle">
+          <span>🏪</span>
+        </div>
+        <div class="brand-text">
+          <h1>MISCELÁNEA DON PACO</h1>
+          <p>ABARROTES · BEBIDAS · BÁSICOS</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" id="mainNav">
+        <button class="nav-btn active" data-target="home" onclick="switchSection('home')">Inicio</button>
+        <button class="nav-btn" data-target="catalogo" onclick="switchSection('catalogo')">Catálogo</button>
+        <button class="nav-btn" data-target="ofertas" onclick="switchSection('ofertas')">Ofertas</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VISTA INICIO -->
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <span class="badge">🛒 Aparta tu pedido y pasa a recoger</span>
+        <h2>BIENVENIDO A MISCELÁNEA DON PACO</h2>
+        <p class="subtitle">Revisa qué productos tenemos disponibles en stock, arma tu lista de compras y pasa directo a recoger en tienda sin hacer fila.</p>
+        <div class="home-actions">
+          <button class="btn-primary" onclick="switchSection('catalogo')">Ver Catálogo y Stock</button>
+          <button class="btn-outline" onclick="switchSection('ofertas')">Ofertas del Día</button>
+        </div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-box">
+          <h3>🕒 Horario de Tienda</h3>
+          <p>Lunes a domingo de 8:00 am a 10:00 pm</p>
+        </div>
+        <div class="info-box">
+          <h3>🛍️ Modalidad de Entrega</h3>
+          <p>Por el momento <strong>solo pasar a recoger en tienda</strong> (sin servicio a domicilio).</p>
+        </div>
+        <div class="info-box">
+          <h3>💳 Formas de Pago</h3>
+          <p>Aceptamos <strong>Efectivo</strong> y <strong>Pago con tarjeta</strong> al recoger en mostrador.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA CATÁLOGO -->
+    <section id="view-catalogo" class="view">
+      <button class="back-btn" onclick="switchSection('home')">← Volver</button>
+      <div class="section-header">
+        <h2>CATÁLOGO DE PRODUCTOS</h2>
+        <p class="section-sub">Consulta precios y disponibilidad en tiempo real antes de pasar a tienda</p>
+      </div>
+
+      <div class="search-filter-bar">
+        <input
+          type="text"
+          id="catalogSearchInput"
+          class="search-input"
+          placeholder="Buscar producto (ej. leche, refresco, huevo, jabón...)"
+          oninput="renderCatalogAccordions()"
+        />
+        <label class="stock-toggle">
+          <input type="checkbox" id="onlyInStockCheck" onchange="renderCatalogAccordions()" />
+          <span>Mostrar solo disponibles en stock</span>
+        </label>
+      </div>
+
+      <div class="accordion-list" id="catalog-accordions"></div>
+    </section>
+
+    <!-- VISTA OFERTAS -->
+    <section id="view-ofertas" class="view">
+      <button class="back-btn" onclick="switchSection('home')">← Volver</button>
+      <div class="section-header">
+        <h2>OFERTAS Y COMBOS</h2>
+        <p class="section-sub">Promociones vigentes para recoger en tienda</p>
+      </div>
+      <div id="offers-container"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Miscelánea Don Paco · Precios y disponibilidad sujetos a existencia en tienda</p>
+    <p>Modalidad: Pasar a recoger en mostrador · Pago en efectivo o con tarjeta</p>
+  </footer>
+
+  <!-- BOTÓN FLOTANTE DEL CARRITO -->
+  <button class="cart-fab" id="cartFab" onclick="toggleCart(true)">
+    <span class="cart-icon">🛒</span>
+    <span class="cart-fab-text">Mi Lista</span>
+    <span class="cart-badge" id="cartCount">0</span>
+  </button>
+
+  <!-- DRAWER CARRITO DE COMPRAS -->
+  <div class="cart-overlay" id="cartOverlay" onclick="toggleCart(false)"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div class="cart-header">
+      <h3>🛒 Tu Pedido para Recoger</h3>
+      <button class="close-cart" onclick="toggleCart(false)">✕</button>
+    </div>
+
+    <div class="cart-items" id="cartItemsContainer">
+      <p class="empty-cart">Tu lista está vacía. Agrega productos disponibles del catálogo.</p>
+    </div>
+
+    <div class="cart-footer">
+      <div class="pickup-notice">
+        🏪 <strong>Entrega:</strong> Pasar a recoger en tienda <em>(sin envíos por el momento)</em>
+      </div>
+
+      <div class="order-options">
+        <label for="customerName">Tu nombre:</label>
+        <input type="text" id="customerName" placeholder="Escribe tu nombre para apartar" />
+
+        <label for="paymentMethod">Método de pago en tienda:</label>
+        <select id="paymentMethod">
+          <option value="Efectivo">Efectivo</option>
+          <option value="Tarjeta (débito / crédito)">Tarjeta (débito / crédito)</option>
+        </select>
+
+        <label for="orderNotes">Nota adicional (opcional):</label>
+        <input type="text" id="orderNotes" placeholder="Ej. Si no hay marca X, dame marca Y / llevo billete de $200..." />
+      </div>
+
+      <div class="cart-summary">
+        <div class="summary-row">
+          <span>Total estimado:</span>
+          <strong id="cartTotal">$0.00</strong>
+        </div>
+        <button class="btn-whatsapp" onclick="sendOrderWhatsApp()">
+          Enviar pedido por WhatsApp
+        </button>
+        <button class="btn-clear" onclick="clearCart()">Vaciar lista</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
